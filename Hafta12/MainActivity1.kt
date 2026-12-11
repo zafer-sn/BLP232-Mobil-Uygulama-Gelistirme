@@ -122,17 +122,54 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             MyApplicationTheme{
-                Sayfa1()
+                NavigasyonKontrol()
             }
         }
     }
 }
+class OrtakVeriler : ViewModel()
+{
+    var kullaniciAdi by mutableStateOf("")
+}
+
 @Composable
-fun Sayfa1()
+fun NavigasyonKontrol(ortakVeriler : OrtakVeriler = viewModel())
+{
+    var sayfaGecisController = rememberNavController()
+    NavHost(
+        navController = sayfaGecisController,
+        startDestination = "sayfa1"
+    ) {
+        composable("sayfa1")
+        {
+            Sayfa1(
+                {
+                    ortakVeriler.kullaniciAdi = it
+                    sayfaGecisController.navigate("sayfa2")
+                }
+            )
+        }
+        composable("sayfa2")
+        {
+            Sayfa2(
+                kullaniciAdi = ortakVeriler.kullaniciAdi,
+                {
+                    sayfaGecisController.popBackStack()
+                })
+        }
+    }
+}
+
+
+
+@Composable
+fun Sayfa1(IkinciSayfayaGit : (String) -> Unit)
 {
     var kullaniciAdi by remember { mutableStateOf("") }
     var kullaniciParola by remember { mutableStateOf("") }
-    var ikonRengiDegis by remember { mutableStateOf(false) }
+    var gizle by remember { mutableStateOf(false) }
+    var renkDegis by remember { mutableStateOf(false) }
+    var context = LocalContext.current
     Scaffold(
         modifier = Modifier.fillMaxSize()
     ) {
@@ -148,60 +185,112 @@ fun Sayfa1()
                 modifier = Modifier
                     .padding(horizontal = 12.dp)
                     .fillMaxWidth(),
-                label = {Text(text = "Kullanıcı Adı")},
                 value = kullaniciAdi,
                 onValueChange = {
                     kullaniciAdi = it
+                },
+                label = {
+                    Text(text = "Kullanıcı Adı")
                 }
             )
             TextField(
-                visualTransformation = PasswordVisualTransformation(),
                 trailingIcon = {
                     IconButton(
-                        colors = ikonRengiDegisFun(ikonRengiDegis),
+                        colors = IconButtonDefaults.iconButtonColors(
+                            contentColor = RenkDegis(renkDegis)
+                        ),
                         onClick = {
-                            ikonRengiDegis = !ikonRengiDegis
-                        }
-                    ) {
+                            gizle = !gizle
+                            renkDegis = !renkDegis
+                        }) {
                         Icon(
                             painter = painterResource(R.drawable.visibility),
-                            contentDescription = ""
+                            contentDescription = "Görünürlük İkonu"
                         )
                     }
                 },
+                visualTransformation = gorunurYap(gizle),
                 modifier = Modifier
                     .padding(horizontal = 12.dp)
                     .fillMaxWidth(),
-                label = {Text(text = "Parola")},
                 value = kullaniciParola,
                 onValueChange = {
                     kullaniciParola = it
+                },
+                label = {
+                    Text(text = "Parola")
                 }
             )
             Button(
                 modifier = Modifier
                     .padding(horizontal = 12.dp)
                     .fillMaxWidth(),
-                onClick = {}
+                onClick = {
+                    if(kullaniciAdi == "admin" && kullaniciParola == "admin")
+                    {
+                        IkinciSayfayaGit(kullaniciAdi)
+                    } else
+                    {
+                        Toast.makeText(
+                            context,
+                            "Kullanıcı adı veya parola yanlış",
+                            Toast.LENGTH_LONG).show()
+                    }
+                }
             ) {
                 Text(text = "Giriş Yap")
             }
         }
     }
 }
-@Composable
-fun ikonRengiDegisFun(deger: Boolean) : IconButtonColors
+fun RenkDegis(deger: Boolean) : Color
 {
     if(deger == true)
     {
-        return IconButtonDefaults.iconButtonColors(
-            contentColor = Color.Blue
-        )
-    } else
+        return Color.Blue
+    }else
     {
-        return IconButtonDefaults.iconButtonColors(
-            contentColor = Color.Black
-        )
+        return Color.Black
+    }
+}
+fun gorunurYap(deger: Boolean) : VisualTransformation
+{
+    if(deger == true)
+    {
+        return VisualTransformation.None
+    }else
+    {
+        return PasswordVisualTransformation()
+    }
+}
+@Composable
+fun Sayfa2(kullaniciAdi: String, geriDon : () -> Unit)
+{
+    Scaffold(
+        modifier = Modifier.fillMaxSize()
+    ) {
+        Column(
+            modifier = Modifier
+                .padding(it)
+                .fillMaxSize(),
+            verticalArrangement = Arrangement.Bottom
+        ) {
+            Text(
+                modifier = Modifier
+                    .padding(horizontal = 12.dp)
+                    .fillMaxWidth(),
+                text = "Merhaba ${kullaniciAdi}")
+            Button(
+                modifier = Modifier
+                    .padding(horizontal = 12.dp)
+                    .fillMaxWidth(),
+                onClick = {
+                    geriDon()
+                }
+            ) {
+                Text(text = "Geri Dön")
+            }
+        }
     }
 }
 
@@ -212,8 +301,9 @@ fun ikonRengiDegisFun(deger: Boolean) : IconButtonColors
 )
 fun Sayfa1Onizleme()
 {
-    Sayfa1()
+    NavigasyonKontrol()
 }
+
 
 
 
